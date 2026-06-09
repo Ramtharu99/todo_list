@@ -8,12 +8,13 @@ interface Props {
 }
 
 export default function LoginScreen({ onGoToSignup }: Props) {
-  const { signInWithEmail, signInWithGoogle } = useAuth();
+  const { signInWithEmail, signInWithGoogle, signInAnonymously } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loadingEmail, setLoadingEmail] = useState(false);
   const [loadingGoogle, setLoadingGoogle] = useState(false);
+  const [loadingGuest, setLoadingGuest] = useState(false);
   const [error, setError] = useState('');
 
   const handleEmailLogin = async () => {
@@ -39,7 +40,18 @@ export default function LoginScreen({ onGoToSignup }: Props) {
     }
   };
 
-  const busy = loadingEmail || loadingGoogle;
+  const handleGuest = async () => {
+    try {
+      setLoadingGuest(true);
+      await signInAnonymously();
+    } catch (e: any) {
+      setError(e.message ?? 'Guest sign-in failed');
+    } finally {
+      setLoadingGuest(false);
+    }
+  };
+
+  const busy = loadingEmail || loadingGoogle || loadingGuest;
 
   return (
     <KeyboardAvoidingView
@@ -120,6 +132,19 @@ export default function LoginScreen({ onGoToSignup }: Props) {
               labelStyle={{ fontSize: 15, color: '#374151' }}
             >
               Continue with Google
+            </Button>
+
+            <Button
+              mode="outlined"
+              icon="account-outline"
+              onPress={handleGuest}
+              loading={loadingGuest}
+              disabled={busy}
+              contentStyle={{ height: 52, flexDirection: 'row-reverse' }}
+              style={{ borderRadius: 14, borderColor: '#e5e7eb' }}
+              labelStyle={{ fontSize: 15, color: '#6b7280' }}
+            >
+              Continue as Guest
             </Button>
           </View>
 

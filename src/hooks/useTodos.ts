@@ -1,11 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import firestore from '@react-native-firebase/firestore';
 
+export type Priority = 'low' | 'medium' | 'high';
+
 export interface Todo {
   id: string;
   text: string;
   completed: boolean;
   createdAt: number;
+  updatedAt?: number;
+  priority: Priority;
+  dueDate?: number;
 }
 
 export function useTodos(userId: string | null) {
@@ -34,6 +39,7 @@ export function useTodos(userId: string | null) {
         (snap) => {
           const data: Todo[] = snap.docs.map((doc) => ({
             id: doc.id,
+            priority: 'medium',
             ...(doc.data() as Omit<Todo, 'id'>),
           }));
           setTodos(data);
@@ -50,22 +56,34 @@ export function useTodos(userId: string | null) {
     return unsubscribe;
   }, [userId, refreshKey]);
 
-  const addTodo = async (text: string) => {
+  const addTodo = async (text: string, priority: Priority = 'medium', dueDate?: number) => {
     if (!userId || !text.trim()) return;
     await firestore()
       .collection('users')
       .doc(userId)
       .collection('todos')
-      .add({ text: text.trim(), completed: false, createdAt: Date.now() });
+      .add({
+        text: text.trim(),
+        completed: false,
+        createdAt: Date.now(),
+        priority,
+        ...(dueDate ? { dueDate } : {}),
+      });
   };
 
-  const toggleTodo = async (id: string, completed: boolean) => {
+  const updateTodo = async (
+    id: string,
+    updates: Partial<Pick<Todo, 'text' | 'priority' | 'dueDate' | 'completed'>>
+  ) => {
     if (!userId) return;
     await firestore()
       .collection('users').doc(userId)
       .collection('todos').doc(id)
-      .update({ completed: !completed });
+      .update({ ...updates, updatedAt: Date.now() });
   };
+
+  const toggleTodo = (id: string, completed: boolean) =>
+    updateTodo(id, { completed: !completed });
 
   const deleteTodo = async (id: string) => {
     if (!userId) return;
@@ -75,5 +93,5 @@ export function useTodos(userId: string | null) {
       .delete();
   };
 
-  return { todos, loading, refreshing, refresh, addTodo, toggleTodo, deleteTodo };
+  return { todos, loading, refreshing, refresh, addTodo, updateTodo, toggleTodo, deleteTodo };
 }

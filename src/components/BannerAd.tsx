@@ -22,6 +22,7 @@ export default function BannerAdComponent() {
 
 const styles = StyleSheet.create({
     container: {
+        height: 80,
         width: '100%',
         backgroundColor: '#f9fafb',
         borderTopWidth: StyleSheet.hairlineWidth,

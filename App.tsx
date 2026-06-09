@@ -1,7 +1,9 @@
 import './global.css';
 import React, { useState } from 'react';
+import { View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { PaperProvider } from 'react-native-paper';
+import { PortalHost } from '@rn-primitives/portal';
 import { paperTheme } from './src/theme/paperTheme';
 import { useAuth } from './src/hooks/useAuth';
 import LoginScreen from './src/screens/LoginScreen';
@@ -29,8 +31,11 @@ function RootNavigation() {
 
 export default function App() {
   return (
-    <PaperProvider theme={paperTheme}>
-      <RootNavigation />
-    </PaperProvider>
+    <View style={{ flex: 1 }}>
+      <PaperProvider theme={paperTheme}>
+        <RootNavigation />
+      </PaperProvider>
+      <PortalHost />
+    </View>
   );
 }

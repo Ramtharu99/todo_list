@@ -29,20 +29,41 @@ export function useAuth() {
 
   const signInWithGoogle = async () => {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-    const result = await GoogleSignin.signIn();
-    const idToken = result.data?.idToken ?? (result as any).idToken;
-    if (!idToken) throw new Error('No ID token from Google');
+    const response = await GoogleSignin.signIn();
+    // v16 API returns { type: 'success' | 'cancelled' | 'noSavedCredentialFound', data: ... }
+    if (response.type !== 'success') {
+      throw new Error('Google sign-in was cancelled or failed');
+    }
+    const idToken = response.data?.idToken;
+    if (!idToken) throw new Error('No ID token returned from Google');
     const credential = auth.GoogleAuthProvider.credential(idToken);
     return auth().signInWithCredential(credential);
+  };
+
+  const signInAnonymously = () => auth().signInAnonymously();
+
+  const updateDisplayName = async (name: string) => {
+    const currentUser = auth().currentUser;
+    if (currentUser) await currentUser.updateProfile({ displayName: name });
+    setUser(auth().currentUser);
   };
 
   const signOut = async () => {
     await auth().signOut();
     try {
-      const current = await GoogleSignin.getCurrentUser();
+      const current = GoogleSignin.getCurrentUser();
       if (current) await GoogleSignin.signOut();
     } catch {}
   };
 
-  return { user, loading, signInWithEmail, signUpWithEmail, signInWithGoogle, signOut };
+  return {
+    user,
+    loading,
+    signInWithEmail,
+    signUpWithEmail,
+    signInWithGoogle,
+    signInAnonymously,
+    updateDisplayName,
+    signOut,
+  };
 }
