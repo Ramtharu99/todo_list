@@ -1,45 +1,36 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import './global.css';
+import React, { useState } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { PaperProvider } from 'react-native-paper';
+import { paperTheme } from './src/theme/paperTheme';
+import { useAuth } from './src/hooks/useAuth';
+import LoginScreen from './src/screens/LoginScreen';
+import SignupScreen from './src/screens/SignupScreen';
+import SplashScreen from './src/screens/SplashScreen';
+import AppNavigator from './src/navigation/AppNavigation';
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+function AuthNavigator() {
+  const [screen, setScreen] = useState<'login' | 'signup'>('login');
+  if (screen === 'signup') {
+    return <SignupScreen onGoToLogin={() => setScreen('login')} />;
+  }
+  return <LoginScreen onGoToSignup={() => setScreen('signup')} />;
+}
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
-
+function RootNavigation() {
+  const { user, loading } = useAuth();
+  if (loading) return <SplashScreen />;
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
+    <NavigationContainer>
+      {user ? <AppNavigator /> : <AuthNavigator />}
+    </NavigationContainer>
   );
 }
 
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
+export default function App() {
   return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
+    <PaperProvider theme={paperTheme}>
+      <RootNavigation />
+    </PaperProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
-
-export default App;

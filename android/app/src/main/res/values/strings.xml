@@ -1,3 +1,9 @@
 <resources>
-    <string name="app_name">todoList</string>
+  <string name="app_name">Todo List</string>
+  <!-- Replace with your Facebook App ID from https://developers.facebook.com -->
+  <string name="facebook_app_id">YOUR_FACEBOOK_APP_ID</string>
+  <string name="fb_login_protocol_scheme">fbYOUR_FACEBOOK_APP_ID</string>
+  <string name="facebook_client_token">YOUR_FACEBOOK_CLIENT_TOKEN</string>
+  <!-- Replace with your AdMob App ID from https://apps.admob.com (use test ID below for dev) -->
+  <string name="admob_app_id">ca-app-pub-7675815481756205~6184175131</string>
 </resources>

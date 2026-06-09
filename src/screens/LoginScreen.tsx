@@ -1,0 +1,150 @@
+import React, { useState } from 'react';
+import { View, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { Text, Button, TextInput, Divider, Snackbar } from 'react-native-paper';
+import { useAuth } from '../hooks/useAuth';
+
+interface Props {
+  onGoToSignup: () => void;
+}
+
+export default function LoginScreen({ onGoToSignup }: Props) {
+  const { signInWithEmail, signInWithGoogle } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loadingEmail, setLoadingEmail] = useState(false);
+  const [loadingGoogle, setLoadingGoogle] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleEmailLogin = async () => {
+    if (!email || !password) { setError('Please fill in all fields'); return; }
+    try {
+      setLoadingEmail(true);
+      await signInWithEmail(email.trim(), password);
+    } catch (e: any) {
+      setError(e.message ?? 'Sign in failed');
+    } finally {
+      setLoadingEmail(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    try {
+      setLoadingGoogle(true);
+      await signInWithGoogle();
+    } catch (e: any) {
+      setError(e.message ?? 'Google sign-in failed');
+    } finally {
+      setLoadingGoogle(false);
+    }
+  };
+
+  const busy = loadingEmail || loadingGoogle;
+
+  return (
+    <KeyboardAvoidingView
+      className="flex-1 bg-indigo-50"
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <View className="flex-1 items-center justify-center px-8 py-12">
+
+          {/* Logo */}
+          <View className="items-center mb-10">
+            <View className="w-20 h-20 bg-indigo-500 rounded-3xl items-center justify-center mb-4">
+              <Text variant="displaySmall" style={{ color: '#fff' }}>✓</Text>
+            </View>
+            <Text variant="headlineMedium" style={{ color: '#1f2937', fontWeight: '700' }}>
+              Welcome back
+            </Text>
+            <Text variant="bodyMedium" className="text-center mt-2" style={{ color: '#6b7280' }}>
+              Sign in to your account
+            </Text>
+          </View>
+
+          {/* Fields */}
+          <View className="w-full gap-y-3">
+            <TextInput
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              mode="outlined"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              left={<TextInput.Icon icon="email-outline" />}
+              outlineStyle={{ borderRadius: 14 }}
+            />
+            <TextInput
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              mode="outlined"
+              secureTextEntry={!showPassword}
+              left={<TextInput.Icon icon="lock-outline" />}
+              right={
+                <TextInput.Icon
+                  icon={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                  onPress={() => setShowPassword(v => !v)}
+                />
+              }
+              outlineStyle={{ borderRadius: 14 }}
+            />
+
+            <Button
+              mode="contained"
+              onPress={handleEmailLogin}
+              loading={loadingEmail}
+              disabled={busy}
+              contentStyle={{ height: 52 }}
+              style={{ borderRadius: 14, marginTop: 4 }}
+              labelStyle={{ fontSize: 15 }}
+            >
+              Sign In
+            </Button>
+
+            <View className="flex-row items-center my-1">
+              <Divider style={{ flex: 1 }} />
+              <Text variant="bodySmall" style={{ color: '#9ca3af', marginHorizontal: 12 }}>or</Text>
+              <Divider style={{ flex: 1 }} />
+            </View>
+
+            <Button
+              mode="outlined"
+              icon="google"
+              onPress={handleGoogle}
+              loading={loadingGoogle}
+              disabled={busy}
+              contentStyle={{ height: 52, flexDirection: 'row-reverse' }}
+              style={{ borderRadius: 14, borderColor: '#e5e7eb' }}
+              labelStyle={{ fontSize: 15, color: '#374151' }}
+            >
+              Continue with Google
+            </Button>
+          </View>
+
+          {/* Sign up link */}
+          <View className="flex-row mt-8">
+            <Text variant="bodyMedium" style={{ color: '#6b7280' }}>Don't have an account? </Text>
+            <Text
+              variant="bodyMedium"
+              style={{ color: '#6366f1', fontWeight: '600' }}
+              onPress={onGoToSignup}
+            >
+              Sign Up
+            </Text>
+          </View>
+
+          <Text variant="bodySmall" className="mt-6 text-center" style={{ color: '#9ca3af' }}>
+            By continuing you agree to our Terms & Privacy Policy
+          </Text>
+        </View>
+      </ScrollView>
+
+      <Snackbar visible={!!error} onDismiss={() => setError('')} duration={3000}
+        action={{ label: 'OK', onPress: () => setError('') }}>
+        {error}
+      </Snackbar>
+    </KeyboardAvoidingView>
+  );
+}

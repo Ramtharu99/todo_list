@@ -8,14 +8,19 @@ require Pod::Executable.execute_command('node', ['-p',
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
-linkage = ENV['USE_FRAMEWORKS']
-if linkage != nil
-  Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
-  use_frameworks! :linkage => linkage.to_sym
-end
+use_frameworks! :linkage => :static
+
+$RNFirebaseAsStaticFramework = true
 
 target 'todoList' do
   config = use_native_modules!
+
+  pod 'FirebaseFirestore', :git => 'https://github.com/invertase/firestore-ios-sdk-frameworks.git', :tag => '12.11.0'
+  pod 'FirebaseAuth', :modular_headers => true
+  pod 'FirebaseAuthInterop', :modular_headers => true
+  pod 'FirebaseAppCheckInterop', :modular_headers => true
+  pod 'GoogleUtilities', :modular_headers => true
+  pod 'RecaptchaInterop', :modular_headers => true
 
   use_react_native!(
     :path => config[:reactNativePath],
@@ -30,5 +35,26 @@ target 'todoList' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |config|
+        config.build_settings['CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES'] = 'YES'
+      end
+    end
+
+    # React-Core pod headers have no module map, causing React types (RCTBridgeModule etc.)
+    # to be textually included into RNFBApp's framework module and "owned" by it. This breaks
+    # RNFBFirestore which also needs to include them. Fix: add a module map so React pod headers
+    # are treated as module imports, not textual includes, preventing ownership conflicts.
+    react_core_headers_dir = installer.sandbox.root + "Headers/Public/React-Core"
+    modulemap_path = react_core_headers_dir + "module.modulemap"
+    unless modulemap_path.exist?
+      modulemap_path.write(<<~MODULEMAP)
+        module React_Core_Pod [system] [extern_c] {
+          umbrella "React"
+          export *
+          module * { export * }
+        }
+      MODULEMAP
+    end
   end
 end
